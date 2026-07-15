@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================================================
-    // Hero Slideshow with Manual Controls & Counter
+    // Hero Slideshow with Manual Controls, Counter & Est Badge
     // ==========================================================================
     const slideshowContainer = document.getElementById('hero-slideshow-container');
     if (slideshowContainer) {
@@ -32,10 +32,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const startAutoPlay = () => {
             if (slideInterval) clearInterval(slideInterval);
-            slideInterval = setInterval(nextSlide, 4000); // Shift every 4 seconds
+            slideInterval = setInterval(nextSlide, 4000); // Rotate every 4 seconds
         };
 
-        // Manual controls event handlers
+        // Click handlers
         if (prevBtn) {
             prevBtn.addEventListener('click', () => {
                 prevSlide();
@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Initialize slideshow
+        // Initialize
         if (images.length > 0) {
             if (counterDisplay) {
                 counterDisplay.textContent = `1 / ${images.length}`;
@@ -70,129 +70,139 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (mobileMenuToggle && mobileNavDrawer) {
         const toggleMenu = () => {
-            const isExpanded = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
-            mobileMenuToggle.setAttribute('aria-expanded', !isExpanded);
+            const isOpen = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
+            mobileMenuToggle.setAttribute('aria-expanded', !isOpen);
             mobileNavDrawer.classList.toggle('active');
-            mobileNavDrawer.setAttribute('aria-hidden', isExpanded);
-            document.body.style.overflow = isExpanded ? 'auto' : 'hidden';
+            mobileNavDrawer.setAttribute('aria-hidden', isOpen);
+            
+            // Adjust bars transform
+            const bars = mobileMenuToggle.querySelectorAll('.bar');
+            if (!isOpen) {
+                bars[0].style.transform = 'translateY(8px) rotate(45deg)';
+                bars[1].style.opacity = '0';
+                bars[2].style.transform = 'translateY(-8px) rotate(-45deg)';
+            } else {
+                bars[0].style.transform = 'none';
+                bars[1].style.opacity = '1';
+                bars[2].style.transform = 'none';
+            }
         };
 
         mobileMenuToggle.addEventListener('click', toggleMenu);
 
-        // Close mobile drawer when link is clicked
         mobileNavLinks.forEach(link => {
             link.addEventListener('click', () => {
-                mobileMenuToggle.setAttribute('aria-expanded', 'false');
-                mobileNavDrawer.classList.remove('active');
-                mobileNavDrawer.setAttribute('aria-hidden', 'true');
-                document.body.style.overflow = 'auto';
+                if (mobileNavDrawer.classList.contains('active')) {
+                    toggleMenu();
+                }
             });
         });
     }
 
     // ==========================================================================
-    // Course Selection Tab Panels
+    // Academic Programs Tab Switcher
     // ==========================================================================
-    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabButtons = document.querySelectorAll('.tab-btn');
     const tabPanels = document.querySelectorAll('.tab-panel');
 
-    tabBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const targetPanelId = btn.getAttribute('aria-controls');
-            
-            // Remove active classes
-            tabBtns.forEach(b => {
+    tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // Remove active state from all tab buttons
+            tabButtons.forEach(b => {
                 b.classList.remove('active');
                 b.setAttribute('aria-selected', 'false');
             });
-            tabPanels.forEach(panel => {
-                panel.classList.remove('active');
-                panel.setAttribute('hidden', 'true');
-            });
 
-            // Set current active
+            // Set active state on clicked button
             btn.classList.add('active');
             btn.setAttribute('aria-selected', 'true');
-            
-            const targetPanel = document.getElementById(targetPanelId);
+
+            // Hide all tab panels
+            tabPanels.forEach(panel => {
+                panel.classList.remove('active');
+                panel.setAttribute('hidden', '');
+            });
+
+            // Show corresponding tab panel
+            const panelId = btn.getAttribute('aria-controls');
+            const targetPanel = document.getElementById(panelId);
             if (targetPanel) {
-                targetPanel.removeAttribute('hidden');
                 targetPanel.classList.add('active');
+                targetPanel.removeAttribute('hidden');
             }
         });
     });
 
     // ==========================================================================
-    // Form Validation & Submission Handling
+    // Admissions Form Validation & Success Toast
     // ==========================================================================
     const form = document.getElementById('admission-form');
-    const submitBtn = document.getElementById('submit-btn');
+    const nameInput = document.getElementById('student-name');
+    const phoneInput = document.getElementById('student-phone');
+    const emailInput = document.getElementById('student-email');
+    const programSelect = document.getElementById('selected-program');
     const toast = document.getElementById('success-toast');
 
-    // Validation patterns
-    const phoneRegex = /^[6-9]\d{9}$/; // Standard Indian mobile pattern (10 digits starting with 6-9)
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    const validateField = (input, errorId, validationFn) => {
-        const parent = input.closest('.form-group');
-        const isValid = validationFn(input.value.trim());
-
-        if (parent) {
-            if (isValid) {
-                parent.classList.remove('invalid');
-            } else {
-                parent.classList.add('invalid');
-            }
-        }
-        return isValid;
-    };
-
     if (form) {
-        // Individual field input validators
-        const nameInput = document.getElementById('student-name');
-        const phoneInput = document.getElementById('student-phone');
-        const emailInput = document.getElementById('student-email');
-        const programSelect = document.getElementById('selected-program');
-
-        // Form submission
         form.addEventListener('submit', (e) => {
             e.preventDefault();
+            let isValid = true;
 
-            // Run validations
-            const isNameValid = validateField(nameInput, 'name-error', val => val.length > 0);
-            const isPhoneValid = validateField(phoneInput, 'phone-error', val => phoneRegex.test(val.replace(/\s+/g, '').replace('+91', '')));
-            const isEmailValid = validateField(emailInput, 'email-error', val => val === '' || emailRegex.test(val));
-            const isProgramValid = validateField(programSelect, 'program-error', val => val !== '');
+            // Validate Name
+            if (!nameInput.value.trim()) {
+                nameInput.closest('.form-group').classList.add('invalid');
+                isValid = false;
+            } else {
+                nameInput.closest('.form-group').classList.remove('invalid');
+            }
 
-            if (isNameValid && isPhoneValid && isEmailValid && isProgramValid) {
-                // Mock Submission State
-                const originalBtnText = submitBtn.textContent;
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'Processing...';
+            // Validate Phone (10 digits minimum)
+            const phonePattern = /^[6-9]\d{9}$/;
+            if (!phoneInput.value.trim() || !phonePattern.test(phoneInput.value.replace(/\s+/g, '').replace('+91', ''))) {
+                phoneInput.closest('.form-group').classList.add('invalid');
+                isValid = false;
+            } else {
+                phoneInput.closest('.form-group').classList.remove('invalid');
+            }
 
-                // Simulate Network Pacing
-                setTimeout(() => {
-                    // Reset Button & Form
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = originalBtnText;
-                    form.reset();
+            // Validate Email (If provided)
+            if (emailInput.value.trim()) {
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailPattern.test(emailInput.value.trim())) {
+                    emailInput.closest('.form-group').classList.add('invalid');
+                    isValid = false;
+                } else {
+                    emailInput.closest('.form-group').classList.remove('invalid');
+                }
+            } else {
+                emailInput.closest('.form-group').classList.remove('invalid');
+            }
 
-                    // Show Toast Notification
-                    if (toast) {
-                        toast.classList.add('active');
-                        toast.setAttribute('aria-hidden', 'false');
+            // Validate Selected Program
+            if (!programSelect.value) {
+                programSelect.closest('.form-group').classList.add('invalid');
+                isValid = false;
+            } else {
+                programSelect.closest('.form-group').classList.remove('invalid');
+            }
 
-                        // Auto-hide toast after 4 seconds
-                        setTimeout(() => {
-                            toast.classList.remove('active');
-                            toast.setAttribute('aria-hidden', 'true');
-                        }, 4000);
-                    }
-                }, 800);
+            // Trigger success behavior if valid
+            if (isValid) {
+                if (toast) {
+                    toast.classList.add('active');
+                    toast.setAttribute('aria-hidden', 'false');
+                    
+                    // Automatically hide toast after 5 seconds
+                    setTimeout(() => {
+                        toast.classList.remove('active');
+                        toast.setAttribute('aria-hidden', 'true');
+                    }, 5000);
+                }
+                form.reset();
             }
         });
 
-        // Real-time input clearing of errors
+        // Real-time input error dismissal
         const inputs = [nameInput, phoneInput, emailInput, programSelect];
         inputs.forEach(input => {
             if (input) {
@@ -206,7 +216,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Dismiss toast on click
     if (toast) {
         toast.addEventListener('click', () => {
             toast.classList.remove('active');
@@ -215,17 +224,68 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================================================
-    // Intersection Observer for Scroll Reveals
+    // Intersection Observer for Dynamic Stat Count-up Animations
     // ==========================================================================
-    // Apply styling transition properties
+    const statsValues = document.querySelectorAll('.trust-value');
+    
+    const animateStatNumber = (element) => {
+        const text = element.innerText;
+        // Parse the target integer value
+        const targetValue = parseInt(text.replace(/[^0-9]/g, ''), 10);
+        const suffix = text.replace(/[0-9]/g, '');
+        
+        let startValue = 0;
+        const duration = 1200; // 1.2 seconds animation
+        const frameRate = 1000 / 60; // 60 FPS
+        const totalFrames = Math.round(duration / frameRate);
+        let currentFrame = 0;
+        
+        const countInterval = setInterval(() => {
+            currentFrame++;
+            const progress = currentFrame / totalFrames;
+            // EaseOutQuad progression curve
+            const easeProgress = progress * (2 - progress);
+            const currentValue = Math.floor(easeProgress * targetValue);
+            
+            element.innerText = `${currentValue}${suffix}`;
+            
+            if (currentFrame >= totalFrames) {
+                element.innerText = text; // Set precisely to final value
+                clearInterval(countInterval);
+            }
+        }, frameRate);
+    };
+
+    const statsObserverOptions = {
+        root: null,
+        rootMargin: '0px',
+        threshold: 0.1
+    };
+
+    const statsObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                animateStatNumber(entry.target);
+                observer.unobserve(entry.target); // Animate once
+            }
+        });
+    }, statsObserverOptions);
+
+    statsValues.forEach(val => {
+        statsObserver.observe(val);
+    });
+
+    // ==========================================================================
+    // Intersection Observer for Scroll Reveal Animations
+    // ==========================================================================
     const styleSheet = document.createElement('style');
     styleSheet.type = 'text/css';
     styleSheet.innerText = `
         .reveal-element {
             opacity: 0;
-            transform: translateY(30px);
-            transition: opacity 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
-                        transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform: translateY(20px);
+            transition: opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
+                        transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
             will-change: opacity, transform;
         }
         .reveal-element.reveal-visible {
@@ -245,32 +305,32 @@ document.addEventListener('DOMContentLoaded', () => {
         '.course-card',
         '.ops-column',
         '.gallery-item',
-        '.reviews-stats-card',
         '.review-card',
+        '.reviews-stats-card',
         '.contact-card',
         '.map-container',
         '.inquiry-form-container'
     ];
 
-    const observerOptions = {
+    const revealObserverOptions = {
         root: null,
         rootMargin: '0px',
-        threshold: 0.1
+        threshold: 0.05
     };
 
-    const observer = new IntersectionObserver((entries, observer) => {
+    const revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('reveal-visible');
-                observer.unobserve(entry.target); // Trigger once
+                observer.unobserve(entry.target);
             }
         });
-    }, observerOptions);
+    }, revealObserverOptions);
 
     revealItems.forEach(selector => {
         document.querySelectorAll(selector).forEach(el => {
             el.classList.add('reveal-element');
-            observer.observe(el);
+            revealObserver.observe(el);
         });
     });
 });
