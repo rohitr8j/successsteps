@@ -1,5 +1,67 @@
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================================================
+    // Hero Slideshow with Manual Controls & Counter
+    // ==========================================================================
+    const slideshowContainer = document.getElementById('hero-slideshow-container');
+    if (slideshowContainer) {
+        const images = slideshowContainer.querySelectorAll('.slideshow-img');
+        const prevBtn = document.getElementById('slideshow-prev-btn');
+        const nextBtn = document.getElementById('slideshow-next-btn');
+        const counterDisplay = document.getElementById('slideshow-counter-display');
+        let currentIndex = 0;
+        let slideInterval = null;
+
+        const updateSlideshow = (newIndex) => {
+            images[currentIndex].classList.remove('active');
+            currentIndex = newIndex;
+            images[currentIndex].classList.add('active');
+            if (counterDisplay) {
+                counterDisplay.textContent = `${currentIndex + 1} / ${images.length}`;
+            }
+        };
+
+        const nextSlide = () => {
+            const nextIndex = (currentIndex + 1) % images.length;
+            updateSlideshow(nextIndex);
+        };
+
+        const prevSlide = () => {
+            const prevIndex = (currentIndex - 1 + images.length) % images.length;
+            updateSlideshow(prevIndex);
+        };
+
+        const startAutoPlay = () => {
+            if (slideInterval) clearInterval(slideInterval);
+            slideInterval = setInterval(nextSlide, 4000); // Shift every 4 seconds
+        };
+
+        // Manual controls event handlers
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+                prevSlide();
+                startAutoPlay(); // Reset timer
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                nextSlide();
+                startAutoPlay(); // Reset timer
+            });
+        }
+
+        // Initialize slideshow
+        if (images.length > 0) {
+            if (counterDisplay) {
+                counterDisplay.textContent = `1 / ${images.length}`;
+            }
+            if (images.length > 1) {
+                startAutoPlay();
+            }
+        }
+    }
+
+    // ==========================================================================
     // Mobile Navigation Toggle
     // ==========================================================================
     const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
@@ -182,8 +244,11 @@ document.addEventListener('DOMContentLoaded', () => {
         '.course-tabs',
         '.course-card',
         '.ops-column',
+        '.gallery-item',
+        '.reviews-stats-card',
+        '.review-card',
         '.contact-card',
-        '.map-placeholder',
+        '.map-container',
         '.inquiry-form-container'
     ];
 
